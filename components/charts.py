@@ -3,6 +3,7 @@ import plotly.express as px
 import pandas as pd
 import numpy as np
 from plotly.subplots import make_subplots
+from config import get_currency
 
 
 
@@ -74,7 +75,7 @@ def create_candlestick_chart(
         )
     
     # Determine currency unit based on ticker
-    currency = "USD" if "BTC-USD" in ticker else "PLN"
+    currency = get_currency(ticker)
     
     # Auto-fit initial range to interval
     interval_ranges = {

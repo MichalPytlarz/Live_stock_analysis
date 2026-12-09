@@ -12,9 +12,12 @@ def get_sector_info(ticker):
         "ALE.WA": ("WIG-SPOZYW.WA", "Handel"),
         "LPP.WA": ("WIG-ODZIEZ.WA", "Odzież")
     }
-    return mapping.get(ticker, ("^WIG20", "Szeroki Rynek (WIG20)"))
+    if ticker in mapping:
+        return mapping[ticker]
+
+    if '.' not in ticker and '-' not in ticker:
+        return ("^NDX", "Nasdaq 100")
+
+    return ("^WIG20", "Szeroki Rynek (WIG20)")
 
 
-
-
-## TODO: benchmark!!!!

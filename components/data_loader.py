@@ -53,6 +53,14 @@ def get_fundamental_features(ticker: str) -> dict:
     except:
         return {'pe_ratio': 0, 'pb_ratio': 0, 'profit_margin': 0}
 
+def align_to(series, index):
+    if isinstance(series, pd.DataFrame):
+        series = series.iloc[:, 0]
+    series = series.sort_index()
+    if series.index.tz is not None and index.tz is not None:
+        series = series.tz_convert(index.tz)
+    return series.reindex(index, method="ffill")
+
 
 def fetch_market_data(ticker: str, period: str = "3d", interval: str = "15m", include_oil: bool = True) -> pd.DataFrame:
     """
@@ -84,10 +92,11 @@ def fetch_market_data(ticker: str, period: str = "3d", interval: str = "15m", in
         df.columns = df.columns.str.lower()
         
         # Synchronize data
+        df = df.sort_index()
         if include_oil:
-            df['oil_price'] = oil
-        df['usdpln'] = usdpln
-        df = df.ffill().sort_index()
+            df['oil_price'] = align_to(oil, df.index)
+        df['usdpln'] = align_to(usdpln, df.index)
+        df = df.ffill()
         
         return df
     except Exception as e:

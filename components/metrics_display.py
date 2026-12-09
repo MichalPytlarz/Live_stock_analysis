@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 from datetime import datetime
+from config import get_currency
 
 
 def display_metrics(data: pd.DataFrame, ticker: str = None, include_oil: bool = True):
@@ -13,7 +14,7 @@ def display_metrics(data: pd.DataFrame, ticker: str = None, include_oil: bool = 
         include_oil: Whether to show oil data
     """
     # Determine currency unit based on ticker
-    currency = "USD" if ticker and "BTC-USD" in ticker else "PLN"
+    currency = get_currency(ticker)
     
     # Price data
     current_price = data['close'].iloc[-1]

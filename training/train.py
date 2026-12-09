@@ -10,7 +10,7 @@ import os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from config import COMPANIES
 from DSP.kalman_utils import apply_kalman_filter_filterpy
-
+from components.data_loader import align_to
 
 def get_sentiment_data_from_db(ticker: str) -> pd.DataFrame:
     """
@@ -47,14 +47,14 @@ def prepare_data(ticker: str, period: str = "2y", interval: str = "1h", include_
         oil = yf.download("BZ=F", period=period, interval=interval)['Close']
         if isinstance(oil, pd.DataFrame): 
             oil = oil.iloc[:, 0]
-        df['oil_price'] = oil
+        df['oil_price'] = align_to(oil, df.index)
         
     usdpln = yf.download("PLN=X", period=period, interval=interval)['Close']
     if isinstance(usdpln, pd.DataFrame): 
         usdpln = usdpln.iloc[:, 0]
-    df['usdpln'] = usdpln
+    df['usdpln'] = align_to(usdpln, df.index)
+    df = df.ffill()
     
-    df = df.ffill().sort_index() # forward fill, deletes NaNs
     
     # Mapping
     stock_indicators = StockDataFrame.retype(df.copy())

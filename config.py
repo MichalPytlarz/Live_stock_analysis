@@ -126,6 +126,26 @@ def get_company_info(ticker: str) -> dict:
     return COMPANIES.get(ticker)
 
 
+# Ticker suffix (Yahoo Finance exchange code) -> quote currency
+CURRENCY_BY_SUFFIX = {
+    'WA': 'PLN',  # Warsaw (GPW)
+    'AS': 'EUR',  # Amsterdam (Euronext)
+}
+
+
+def get_currency(ticker: str) -> str:
+    """
+    Returns the quote currency based on the ticker suffix.
+    PKN.WA -> PLN, INPST.AS -> EUR, no suffix (NVDA, BTC-USD) -> USD
+    """
+    if not ticker:
+        return 'PLN'
+    if '.' not in ticker:
+        return 'USD'
+    suffix = ticker.rsplit('.', 1)[1].upper()
+    return CURRENCY_BY_SUFFIX.get(suffix, 'USD')
+
+
 def get_all_companies() -> list:
     """Returns a list of available companies (tickers)"""
     return list(COMPANIES.keys())
