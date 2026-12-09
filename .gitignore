@@ -5,3 +5,5 @@
 /analysis/__pycache__
 /services/__pycache__
 /DSP/__pycache__
+/.venv
+.vscode/settings.json

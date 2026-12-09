@@ -13,3 +13,4 @@ deep-translator
 transformers
 torch
 xgboost
+filterpy

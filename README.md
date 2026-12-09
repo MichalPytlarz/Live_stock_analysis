@@ -24,7 +24,7 @@ Financial analysis platform that integrates **Fundamental Analysis**, **Technica
 ## 📊 Key Features
 
 ### 1. Deep Sentiment Analysis (NLP)
-The engine scrapes and analyzes headlines from **50+ web sources** per ticker. It doesn't just score sentiment; it identifies and summarizes the most critical information affecting the stock.
+The engine scrapes and analyzes headlines from **50+ web sources** per ticker. Engine identifies and summarizes the most critical information affecting the stock.
 
 
 ### 2. Sector Heatmaps

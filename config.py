@@ -110,7 +110,6 @@ def load_companies_with_sectors() -> dict:
     return companies
 
 
-# Main COMPANIES dictionary
 COMPANIES = load_companies_with_sectors()
 
 
