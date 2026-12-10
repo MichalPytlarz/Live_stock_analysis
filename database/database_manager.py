@@ -1,15 +1,18 @@
 import sqlite3
 import pandas as pd
 from datetime import datetime
+from pathlib import Path
 
-DB_NAME = "stocks_analysis.db"
+file_name = "stocks_analysis.db"
+ROOT = Path(__file__).resolve().parent.parent
+DB_NAME = ROOT / file_name
 
 def init_db():
     """Initializes the database and creates tables"""
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
-    
-    # Aggregated sentiment table
+
+    # Aggregated sentiment table    
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS sentiment_history (
             ticker TEXT,
@@ -19,7 +22,7 @@ def init_db():
             PRIMARY KEY (ticker, timestamp)
         )
     ''')
-    
+
     # Individual headlines table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS news_details (
@@ -29,6 +32,23 @@ def init_db():
             timestamp DATETIME
         )
     ''')
+
+    # Candle chart
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS candle_chart (
+            ticker TEXT,
+            interval TEXT,
+            ts INTEGER,
+            open REAL,
+            high REAL,
+            low REAL,
+            close REAL,
+            volume REAL,
+            PRIMARY KEY (ticker, interval, ts)
+        )        
+    ''')
+
+
     conn.commit()
     conn.close()
 
@@ -36,22 +56,57 @@ def save_sentiment_results(ticker, avg_score, news_count, headlines_data):
     """Saves analysis results to the database"""
     conn = sqlite3.connect(DB_NAME)
     now = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    
+
     # Save average
     conn.execute('''
         INSERT INTO sentiment_history (ticker, timestamp, avg_score, news_count)
         VALUES (?, ?, ?, ?)
     ''', (ticker, now, avg_score, news_count))
-    
+
     # Save details (headlines_data is a list of tuples: (headline, label))
     for headline, label in headlines_data:
         conn.execute('''
             INSERT INTO news_details (ticker, headline, sentiment_label, timestamp)
             VALUES (?, ?, ?, ?)
         ''', (ticker, headline, label, now))
-        
+
     conn.commit()
     conn.close()
+
+def save_candles(ticker, interval, df):
+    if df.empty:
+        return
+
+    df = df.rename(str.lower, axis="columns")
+    df= df.dropna(subset=["close"])
+
+    czasy_utc = df.index.tz_convert("UTC")
+
+    wiersze = []
+    for t, wiersz in zip(czasy_utc, df.itertuples(index=False)):
+        wiersze.append((
+            ticker, 
+            interval,
+            int(t.timestamp()),
+            wiersz.open,
+            wiersz.high,
+            wiersz.low,
+            wiersz.close,
+            wiersz.volume
+        ))
+
+    conn = sqlite3.connect(DB_NAME)
+
+    conn.executemany('''
+        INSERT INTO candle_chart (ticker, interval, ts, open, high, low, close, volume) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT (ticker, interval, ts) DO UPDATE SET
+            open = excluded.open, high = excluded.high, low = excluded.low, close = excluded.close, volume = excluded.volume
+    ''', wiersze)
+
+    conn.commit()
+    conn.close()
+
+
 
 def get_sentiment_trend(ticker, limit=10):
     """Fetches sentiment history for a Streamlit chart"""
@@ -69,10 +124,10 @@ def get_worker_status():
         query = "SELECT MAX(timestamp) as last_update FROM sentiment_history"
         result = pd.read_sql_query(query, conn)
         conn.close()
-        
+
         if result.empty or pd.isna(result['last_update'].iloc[0]):
             return None
-        
+
         return pd.to_datetime(result['last_update'].iloc[0])
     except:
         return None
@@ -91,18 +146,18 @@ def get_processed_sentiment(sentiment_df):
         if dt.weekday() >= 5:
             days_to_add = 7 - dt.weekday()
             return (dt + pd.Timedelta(days=days_to_add)).replace(hour=9, minute=0, second=0)
-        
+
         # 2. Night (after session 17:00+) -> Next day 09:00
         if dt.hour >= 17:
             # If Friday evening -> move to Monday
             if dt.weekday() == 4:
                 return (dt + pd.Timedelta(days=3)).replace(hour=9, minute=0, second=0)
             return (dt + pd.Timedelta(days=1)).replace(hour=9, minute=0, second=0)
-        
+
         # 3. Early morning (before 09:00) -> Today 09:00
         if dt.hour < 9:
             return dt.replace(hour=9, minute=0, second=0)
-        
+
         return dt
 
     # Shift news timestamps
@@ -117,3 +172,5 @@ def get_processed_sentiment(sentiment_df):
     df_aggregated.rename(columns={'trading_timestamp': 'timestamp'}, inplace=True)
 
     return df_aggregated.sort_values('timestamp')
+
+

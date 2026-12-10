@@ -7,3 +7,6 @@
 /DSP/__pycache__
 /.venv
 .vscode/settings.json
+stocks_analysis.db
+CLAUDE.md
+stocks_analysis.db
