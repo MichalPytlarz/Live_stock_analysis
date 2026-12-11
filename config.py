@@ -117,6 +117,8 @@ COMPANIES = load_companies_with_sectors()
 INTERVALS = {"1m": "7d", "5m": "60d", "15m": "60d", "1h": "2y"}
 TICKERS   = list(COMPANIES) + ["BZ=F", "PLN=X"]
 
+DNI = {"3d": 7, "5d": 9, "7d": 12, "1mo": 35}
+
 def get_company_info(ticker: str) -> dict:
     """
     Fetches company information

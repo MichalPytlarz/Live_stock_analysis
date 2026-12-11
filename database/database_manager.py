@@ -106,6 +106,14 @@ def save_candles(ticker, interval, df):
     conn.commit()
     conn.close()
 
+def get_candle_data(ticker, interval, od_kiedy):
+    """Fetches candle data for a chart"""
+    conn = sqlite3.connect(DB_NAME)
+    query = f'''SELECT ts, open, high, low, close, volume FROM candle_chart 
+    WHERE ticker = ? AND interval = ? AND ts >= ? ORDER BY ts'''
+    df = pd.read_sql_query(query, conn, params=(ticker, interval, od_kiedy))
+    conn.close()
+    return df
 
 
 def get_sentiment_trend(ticker, limit=10):

@@ -13,19 +13,19 @@ from config import COMPANIES, INTERVALS, TICKERS
 def process_prices():
 
     for interwal, okres in INTERVALS.items():
-        df = yf.download(TICKERS, period=okres, interval = interwal, group_by="ticker", progress=False)
+        try:
+            df = yf.download(TICKERS, period=okres, interval = interwal, group_by="ticker", progress=False)
 
-        for ticker in TICKERS:
-            try:
-                dane = df[ticker]
-                dane = dane.dropna(how="all")
-                if dane.empty:
-                    print(f"{ticker} Brak danych")
-                    continue
-                save_candles(ticker, interwal, dane)
+            for ticker in TICKERS:
+                    dane = df[ticker]
+                    dane = dane.dropna(how="all")
+                    if dane.empty:
+                        print(f"{ticker} Brak danych")
+                        continue
+                    save_candles(ticker, interwal, dane)
 
-            except Exception as e:
-                    print(f"{ticker}: Wystapil blad {e}")
+        except Exception as e:
+                print(f"{ticker}: Wystapil blad {e}")
                     
 
 
@@ -34,7 +34,8 @@ if __name__ == "__main__":
     while True:
         init_db()
         process_prices()
-        time.sleep(900) # fetch co 15 minut, bo tak jest aktualizowane yf
+        print("Usypianie na 5 minut ...")
+        time.sleep(300) 
 
      
 

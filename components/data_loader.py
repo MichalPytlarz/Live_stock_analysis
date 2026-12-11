@@ -2,8 +2,23 @@ import pandas as pd
 import yfinance as yf
 from stockstats import StockDataFrame
 import streamlit as st
-from database.database_manager import get_sentiment_trend
+from database.database_manager import get_sentiment_trend, get_candle_data
 from DSP.kalman_utils import apply_kalman_filter_filterpy
+import time
+from config import DNI
+
+def load_candle(ticker, period, interval):
+    teraz = time.time()
+    od_kiedy = int(teraz - DNI[period] * 86400)
+
+    df = get_candle_data(ticker, interval, od_kiedy)
+    if df.empty:
+        df = yf.download(ticker, period=period, interval=interval, progress=False)
+        df.columns = df.columns.get_level_values(0).str.lower()
+    else:
+        df.index = pd.to_datetime(df.pop("ts"), unit="s", utc=True)
+    df = df.tz_convert("Europe/Warsaw")
+    return df
 
 
 
@@ -76,20 +91,13 @@ def fetch_market_data(ticker: str, period: str = "3d", interval: str = "15m", in
         DataFrame with synchronized data
     """
     try:
-        # Fetch stock data
-        stock = yf.download(ticker, period=period, interval=interval)
+        stock = load_candle(ticker, period, interval)        
         
-        # Optionally fetch oil and USD/PLN
         if include_oil:
-            oil = yf.download("BZ=F", period=period, interval=interval)['Close']
-        usdpln = yf.download("PLN=X", period=period, interval=interval)['Close']
-        
-        # Fix MultiIndex (for yfinance)
-        if isinstance(stock.columns, pd.MultiIndex):
-            stock.columns = stock.columns.get_level_values(0)
-        
+            oil = load_candle("BZ=F", period, interval)["close"]
+        usdpln = load_candle("PLN=X", period, interval)['close']
+                
         df = stock.copy()
-        df.columns = df.columns.str.lower()
         
         # Synchronize data
         df = df.sort_index()
