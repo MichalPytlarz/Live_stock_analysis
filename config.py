@@ -37,6 +37,7 @@ METRICS_CONFIG = [
 ]
 
 
+
 @lru_cache(maxsize=1)
 def load_companies_from_csv() -> dict:
     """Loads companies from CSV"""
@@ -112,6 +113,9 @@ def load_companies_with_sectors() -> dict:
 
 COMPANIES = load_companies_with_sectors()
 
+
+INTERVALS = {"1m": "7d", "5m": "60d", "15m": "60d", "1h": "2y"}
+TICKERS   = list(COMPANIES) + ["BZ=F", "PLN=X"]
 
 def get_company_info(ticker: str) -> dict:
     """
