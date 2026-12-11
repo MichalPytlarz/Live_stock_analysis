@@ -116,6 +116,16 @@ def get_candle_data(ticker, interval, od_kiedy):
     return df
 
 
+def get_last_candles(interval):
+    conn = sqlite3.connect(DB_NAME)
+    wiersze = conn.execute('''    
+    SELECT ticker, MAX(ts) from candle_chart
+    WHERE interval = ? GROUP BY ticker
+    ''', (interval,)).fetchall()
+    conn.close()
+    return dict(wiersze)
+
+
 def get_sentiment_trend(ticker, limit=10):
     """Fetches sentiment history for a Streamlit chart"""
     conn = sqlite3.connect(DB_NAME)
